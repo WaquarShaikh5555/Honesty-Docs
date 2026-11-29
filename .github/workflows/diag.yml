@@ -14,23 +14,21 @@ jobs:
           cargo test -p wordcraft-mobile --no-run --message-format=json > /tmp/out.json 2>/tmp/err.log
           status=$?
           set -e
-          python3 - <<'PY' > /tmp/diag.txt
-          import json
-          for line in open("/tmp/out.json", errors="ignore"):
-              try:
-                  v = json.loads(line)
-              except Exception:
-                  continue
-              if v.get("reason") == "compiler-message":
-                  msg = v.get("message") or {}
-                  level = msg.get("level", "")
-                  text = msg.get("rendered") or ""
-                  if "unused workspace dependency" in text or "unused field" in text or "was not used in the crate graph" in text:
-                      continue
-                  if level in ("error", "warning"):
-                      print(text)
-          PY
-          { echo "status=$status"; echo '```'; head -220 /tmp/diag.txt; echo '```'; } > ci-log.md
+          echo "status=$status size=$(wc -c < /tmp/out.json) errsize=$(wc -c < /tmp/err.log)"
+          python3 -c "
+import json,sys
+out=[]
+for line in open('/tmp/out.json',errors='ignore'):
+    try: v=json.loads(line)
+    except Exception: continue
+    if v.get('reason')!='compiler-message': continue
+    m=v.get('message') or {}
+    if m.get('level')!='error': continue
+    out.append(m.get('rendered') or '')
+open('/tmp/diag.txt','w').write('\n'.join(out))
+print('errors:',len(out))
+"
+          { echo "status=$status"; echo '```'; head -200 /tmp/diag.txt; echo '--- stderr ---'; tail -30 /tmp/err.log; echo '--- stdout head ---'; head -c 600 /tmp/out.json; echo '```'; } > ci-log.md
           git config user.name "honesty-ci"
           git config user.email "ci@honesty.docs"
           git add -f ci-log.md
