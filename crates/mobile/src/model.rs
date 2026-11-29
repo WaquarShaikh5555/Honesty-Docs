@@ -583,6 +583,22 @@ pub fn list_kind_from(name: &str) -> Option<ListKind> {
 }
 
 /// Read a character formatting patch from the app (`{"b":true,"size":14}`).
+/// The Word highlight colour nearest `hex` (the panel's swatches are the 16 Word colours).
+pub fn highlight_near(hex: &str) -> wordcraft_doc::props::Highlight {
+    let Some(rgb) = Rgb::parse(hex) else { return wordcraft_doc::props::Highlight::None };
+    let mut best = wordcraft_doc::props::Highlight::None;
+    let mut best_d = f32::MAX;
+    for h in wordcraft_doc::props::Highlight::ALL {
+        let Some(c) = h.rgb() else { continue };
+        let d = (f32::from(c.0) - f32::from(rgb.0)).powi(2) + (f32::from(c.1) - f32::from(rgb.1)).powi(2) + (f32::from(c.2) - f32::from(rgb.2)).powi(2);
+        if d < best_d {
+            best_d = d;
+            best = h;
+        }
+    }
+    best
+}
+
 pub fn char_props_from_json(patch: &Json) -> CharProps {
     let mut cp = CharProps::default();
     let Some(map) = patch.as_object() else { return cp };
@@ -604,9 +620,8 @@ pub fn char_props_from_json(patch: &Json) -> CharProps {
         cp.color = Some(TextColor::parse(v).unwrap_or(TextColor::Auto));
     }
     match map.get("hl") {
-        Some(Json::String(hex)) => cp.highlight = Some(wordcraft_doc::props::Highlight::from_hex(hex)),
-        Some(Json::Null) => cp.highlight = Some(wordcraft_doc::props::Highlight::None),
-        Some(Json::Bool(false)) => cp.highlight = Some(wordcraft_doc::props::Highlight::None),
+        Some(Json::String(hex)) => cp.highlight = Some(highlight_near(hex)),
+        Some(Json::Null) | Some(Json::Bool(false)) => cp.highlight = Some(wordcraft_doc::props::Highlight::None),
         _ => {}
     }
     if let Some(v) = map.get("size").and_then(Json::as_f64) {

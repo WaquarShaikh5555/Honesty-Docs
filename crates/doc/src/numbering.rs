@@ -109,6 +109,14 @@ pub struct Numbering {
     pub nums: Vec<Num>,
 }
 
+impl Numbering {
+    /// A borrowed index for one walk over the list definitions, so walking every paragraph
+    /// doesn't look each `num` up linearly ([`NumberingIndex::new`]).
+    pub fn index(&self) -> NumberingIndex<'_> {
+        NumberingIndex::new(self)
+    }
+}
+
 /// Borrowed definition lookups for a walk over immutable numbering. The first occurrence of
 /// each id wins, as in the linear methods; the public vectors and saved data are unchanged.
 pub struct NumberingIndex<'a> {

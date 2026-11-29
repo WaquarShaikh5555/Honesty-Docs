@@ -4,6 +4,37 @@ use super::{
     MetadataProvider, Ordering, OutlineGlyphFormat, OutlinePen, RwLock, Size, SmoothMode, Target,
 };
 
+/// The bundled faces, for a host that renders text with its own layout engine (the Android
+/// app draws each paragraph natively): `hint_face` maps a requested family and style to the
+/// closest bundled face so the host can measure and draw it.
+pub fn hint_face(family: &str, bold: bool, italic: bool) -> Option<&'static [u8]> {
+    let fam = if family.eq_ignore_ascii_case("inter") {
+        "inter"
+    } else if family.eq_ignore_ascii_case("jetbrains mono") || family.eq_ignore_ascii_case("monospace") {
+        "mono"
+    } else if family.eq_ignore_ascii_case("source sans 3") || family.eq_ignore_ascii_case("source sans pro") {
+        "sans"
+    } else {
+        // Serif families, and the fallback for anything unknown.
+        "serif"
+    };
+    let bytes = match (fam, bold, italic) {
+        ("inter", true, _) => &BUNDLED[11],
+        ("inter", false, true) => &BUNDLED[9], // no Inter italic is bundled: use the regular
+        ("inter", false, false) => &BUNDLED[9],
+        ("mono", _, _) => &BUNDLED[12],
+        ("sans", true, true) => &BUNDLED[3],
+        ("sans", false, true) => &BUNDLED[3],
+        ("sans", true, false) => &BUNDLED[2],
+        ("sans", false, false) => &BUNDLED[0],
+        ("serif", true, true) => &BUNDLED[8],
+        ("serif", false, true) => &BUNDLED[5],
+        ("serif", true, false) => &BUNDLED[7],
+        _ => &BUNDLED[4],
+    };
+    Some(*bytes)
+}
+
 /// The family used when a requested family is unknown (the UI sans).
 pub const FALLBACK_FAMILY: &str = "Source Sans 3";
 

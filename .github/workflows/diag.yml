@@ -1,6 +1,4 @@
 name: diag
-permissions:
-  contents: write
 on: [push, workflow_dispatch]
 jobs:
   diag:
@@ -9,20 +7,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - name: compile and report
         run: |
           set +e
           cargo test -p wordcraft-mobile --no-run > /tmp/test.log 2>&1
           status=$?
-          set -e
-          echo "status=$status"
-          # annotations, readable through the API
-          echo "::warning::diagnostics start"
-          grep -E "^(error|warning)\b" -A6 /tmp/test.log | head -200 | tr '\n' '\r' | cut -c1-4000 | while IFS= read -r chunk; do
-            echo "::error file=Cargo.toml,line=1,title=build::${chunk//$'\r'/~}"
-          done
-          # also commit the log
-          { echo "status=$status"; echo '```'; head -400 /tmp/test.log; echo '```'; } > ci-log.md
+          sed -e 's/\x1b\[[0-9;]*m//g' /tmp/test.log | grep -E "^(error|warning)|^  -->|^ *[0-9]+ \|" -A3 | grep -v "unused workspace" | head -300
+          { echo "status=$status"; echo '```'; sed -e 's/\x1b\[[0-9;]*m//g' /tmp/test.log | grep -E "^(error|warning)|^  -->|^ *[0-9]+ \|" -A6 | head -800; echo '```'; } > ci-log.md
           git config user.name "honesty-ci"
           git config user.email "ci@honesty.docs"
           git add -f ci-log.md
