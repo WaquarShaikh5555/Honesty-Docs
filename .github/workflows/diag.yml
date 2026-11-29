@@ -13,27 +13,22 @@ jobs:
       - name: compile and report
         run: |
           set +e
-          cargo test -p wordcraft-mobile --no-run --message-format=json > /tmp/out.json 2>/tmp/err.log
+          cargo test -p wordcraft-mobile --no-run > /tmp/test.log 2>&1
           status=$?
           set -e
-          python3 -c "
-import json
-out=[]
-for line in open('/tmp/out.json',errors='ignore'):
-    try: v=json.loads(line)
-    except Exception: continue
-    if v.get('reason')!='compiler-message': continue
-    m=v.get('message') or {}
-    if m.get('level')!='error': continue
-    out.append((m.get('rendered') or '').replace('\x1b',''))
-open('/tmp/diag.txt','w').write('\n'.join(out))
-print('errors:',len(out))
-"
-          { echo "status=$status"; echo '```'; head -260 /tmp/diag.txt; echo '--- stderr tail ---'; tail -20 /tmp/err.log; echo '```'; } > ci-log.md
-          cp ci-log.md /tmp/ci-log.md
+          sed -e 's/\x1b\[[0-9;]*m//g' /tmp/test.log > /tmp/plain.log
+          awk '/^error(\[|:)/{p=1} /^warning:/{p=0} p' /tmp/plain.log > /tmp/diag.txt
+          {
+            echo "status=$status"
+            echo '```'
+            head -300 /tmp/diag.txt
+            echo ''
+            echo '--- tail ---'
+            tail -25 /tmp/plain.log | grep -vE "^ *Compiling|^ *Downloaded"
+            echo '```'
+          } > ci-log.md
           git config user.name "honesty-ci"
           git config user.email "ci@honesty.docs"
           git add -f ci-log.md
           git commit -m "ci: log [skip ci]" || true
-          # Push the first time, and every time the log content changes.
           git push origin HEAD 2>&1 | tail -2 || true
