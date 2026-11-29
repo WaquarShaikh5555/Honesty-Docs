@@ -1,112 +1,10 @@
 status=101
 ```
-error[E0428]: the name `export_call` is defined multiple times
-   --> crates/mobile/src/cmd.rs:312:1
+error: expected item after doc comment
+   --> crates/mobile/src/cmd.rs:311:1
     |
-241 | pub fn export_call(model: &Model, p: &Json) -> Result<Json, String> {
-    | ------------------------------------------------------------------- previous definition of the value `export_call` here
-...
-312 | pub fn export_call(model: &Model, p: &Json) -> Result<Json, String> {
-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `export_call` redefined here
-    |
-    = note: `export_call` must be defined only once in the value namespace of this module
-
-error[E0428]: the name `open_call` is defined multiple times
-   --> crates/mobile/src/cmd.rs:327:1
-    |
-256 | pub fn open_call(bytes: &[u8], p: &Json) -> Result<Json, String> {
-    | ---------------------------------------------------------------- previous definition of the value `open_call` here
-...
-327 | pub fn open_call(bytes: &[u8], p: &Json) -> Result<Json, String> {
-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `open_call` redefined here
-    |
-    = note: `open_call` must be defined only once in the value namespace of this module
-
-error[E0428]: the name `sniff` is defined multiple times
-   --> crates/mobile/src/cmd.rs:340:1
-    |
-269 | fn sniff(bytes: &[u8]) -> Option<&'static str> {
-    | ---------------------------------------------- previous definition of the value `sniff` here
-...
-340 | fn sniff(bytes: &[u8]) -> Option<&'static str> {
-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `sniff` redefined here
-    |
-    = note: `sniff` must be defined only once in the value namespace of this module
-
-error[E0428]: the name `contains` is defined multiple times
-   --> crates/mobile/src/cmd.rs:378:1
-    |
-307 | fn contains(hay: &[u8], needle: &[u8]) -> bool {
-    | ---------------------------------------------- previous definition of the value `contains` here
-...
-378 | fn contains(hay: &[u8], needle: &[u8]) -> bool {
-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `contains` redefined here
-    |
-    = note: `contains` must be defined only once in the value namespace of this module
-
-error[E0432]: unresolved import `wordcraft_doc::DocLayout`
- --> crates/mobile/src/layout.rs:6:21
-  |
-6 | use wordcraft_doc::{DocLayout, Document};
-  |                     ^^^^^^^^^ no `DocLayout` in the root
-  |
-help: a similar name exists in the module
-  |
-6 - use wordcraft_doc::{DocLayout, Document};
-6 + use wordcraft_doc::{OdfLayout, Document};
-  |
-
-error[E0433]: cannot find module or crate `wordcraft_layout` in this scope
-  --> crates/mobile/src/layout.rs:11:40
-   |
-11 |     wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &wordcraft_layout::LayoutOptions::default())
-   |                                        ^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `wordcraft_layout`
-   |
-help: there is a crate or module with a similar name
-   |
-11 -     wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &wordcraft_layout::LayoutOptions::default())
-11 +     wordcraft_layout::layout(doc, &mut wordcraft_doc::LayoutCache::new(), &wordcraft_layout::LayoutOptions::default())
-   |
-
-error[E0433]: cannot find module or crate `wordcraft_layout` in this scope
-  --> crates/mobile/src/layout.rs:11:79
-   |
-11 |     wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &wordcraft_layout::LayoutOptions::default())
-   |                                                                               ^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `wordcraft_layout`
-   |
-help: there is a crate or module with a similar name
-   |
-11 -     wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &wordcraft_layout::LayoutOptions::default())
-11 +     wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &wordcraft_doc::LayoutOptions::default())
-   |
-
-error[E0425]: cannot find type `CharProps` in this scope
-   --> crates/mobile/src/cmd.rs:383:35
-    |
-383 | pub fn char_props_of(p: &Json) -> CharProps {
-    |                                   ^^^^^^^^^ not found in this scope
-
-error[E0425]: cannot find function `char_props_from_json` in this scope
-   --> crates/mobile/src/cmd.rs:384:5
-    |
-384 |     char_props_from_json(p)
-    |     ^^^^^^^^^^^^^^^^^^^^ not found in this scope
-    |
-help: consider importing this function
-    |
-  8 + use crate::model::char_props_from_json;
-    |
-
-error[E0425]: cannot find function `num_of` in this scope
-   --> crates/mobile/src/cmd.rs:389:5
-    |
-389 |     num_of(p, name)
-    |     ^^^^^^ not found in this scope
-    |
-help: consider importing this function
-    |
-  8 + use crate::value::num_of;
-    |
+311 | /// Save or share: produce the file bytes for a format.
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this doc comment doesn't document anything
 
 error[E0599]: no method named `into_raw` found for reference `&'static CStr` in the current scope
    --> crates/mobile/src/sys.rs:123:63
@@ -185,22 +83,10 @@ help: consider borrowing here
 323 |         let Some(p) = model.paragraph(&path) else { continue };
     |                                       +
 
-error[E0433]: cannot find module or crate `wordcraft_layout` in this scope
-  --> crates/mobile/src/layout.rs:11:5
-   |
-11 |     wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &wordcraft_layout::LayoutOptions::default())
-   |     ^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `wordcraft_layout`
-   |
-help: there is a crate or module with a similar name
-   |
-11 -     wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &wordcraft_layout::LayoutOptions::default())
-11 +     wordcraft_doc::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &wordcraft_layout::LayoutOptions::default())
-   |
-
 error[E0425]: cannot find function `fonts_ready` in this scope
-  --> crates/mobile/src/layout.rs:16:8
+  --> crates/mobile/src/layout.rs:17:8
    |
-16 |     if fonts_ready() {
+17 |     if fonts_ready() {
    |        ^^^^^^^^^^^ not found in this scope
 
 error[E0609]: no field `author` on type `CoreProps`
@@ -217,13 +103,62 @@ error[E0614]: type `u32` cannot be dereferenced
 698 |             let cell = *p.0[n - 1] as usize;
     |                        ^^^^^^^^^^^ can't be dereferenced
 
-error[E0308]: mismatched types
-  --> crates/mobile/src/lib.rs:67:34
+error[E0277]: the size for values of type `str` cannot be known at compilation time
+  --> crates/mobile/src/lib.rs:70:21
    |
-67 |                     self.model = model;
-   |                     ----------   ^^^^^ expected `Model`, found `Value`
-   |                     |
-   |                     expected due to the type of this binding
+70 |                 Err(e) => error_json(&e),
+   |                     ^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `str`
+   = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `str` cannot be known at compilation time
+  --> crates/mobile/src/lib.rs:70:17
+   |
+70 |                 Err(e) => error_json(&e),
+   |                 ^^^^^^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `str`
+note: required by a bound in `Err`
+  --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/result.rs:567:4
+
+error[E0277]: the size for values of type `str` cannot be known at compilation time
+  --> crates/mobile/src/lib.rs:74:21
+   |
+74 |                 Err(e) => error_json(&e),
+   |                     ^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `str`
+   = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `str` cannot be known at compilation time
+  --> crates/mobile/src/lib.rs:74:17
+   |
+74 |                 Err(e) => error_json(&e),
+   |                 ^^^^^^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `str`
+note: required by a bound in `Err`
+  --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/result.rs:567:4
+
+error[E0277]: the size for values of type `str` cannot be known at compilation time
+  --> crates/mobile/src/lib.rs:85:25
+   |
+85 |                     Err(e) => error_json(&e),
+   |                         ^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `str`
+   = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `str` cannot be known at compilation time
+  --> crates/mobile/src/lib.rs:85:21
+   |
+85 |                     Err(e) => error_json(&e),
+   |                     ^^^^^^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `str`
+note: required by a bound in `Err`
+  --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/result.rs:567:4
 
 error[E0502]: cannot borrow `model.doc.styles` as immutable because it is also borrowed as mutable
    --> crates/mobile/src/doc.rs:308:40
@@ -236,19 +171,19 @@ error[E0502]: cannot borrow `model.doc.styles` as immutable because it is also b
     |                                        |  second borrow occurs due to use of `model.doc.styles` in closure
     |                                        immutable borrow occurs here
 
-Some errors have detailed explanations: E0308, E0425, E0428, E0432, E0433, E0502, E0599, E0609, E0614.
-For more information about an error, try `rustc --explain E0308`.
-error: could not compile `wordcraft-mobile` (lib) due to 21 previous errors; 3 warnings emitted
+Some errors have detailed explanations: E0277, E0308, E0425, E0502, E0599, E0609, E0614.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `wordcraft-mobile` (lib) due to 16 previous errors; 3 warnings emitted
 
 --- tail ---
-
-error[E0308]: mismatched types
-  --> crates/mobile/src/lib.rs:67:34
+  --> crates/mobile/src/lib.rs:85:21
    |
-67 |                     self.model = model;
-   |                     ----------   ^^^^^ expected `Model`, found `Value`
-   |                     |
-   |                     expected due to the type of this binding
+85 |                     Err(e) => error_json(&e),
+   |                     ^^^^^^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `str`
+note: required by a bound in `Err`
+  --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/result.rs:567:4
 
 error[E0502]: cannot borrow `model.doc.styles` as immutable because it is also borrowed as mutable
    --> crates/mobile/src/doc.rs:308:40
@@ -261,9 +196,9 @@ error[E0502]: cannot borrow `model.doc.styles` as immutable because it is also b
     |                                        |  second borrow occurs due to use of `model.doc.styles` in closure
     |                                        immutable borrow occurs here
 
-Some errors have detailed explanations: E0308, E0425, E0428, E0432, E0433, E0502, E0599, E0609, E0614.
-For more information about an error, try `rustc --explain E0308`.
+Some errors have detailed explanations: E0277, E0308, E0425, E0502, E0599, E0609, E0614.
+For more information about an error, try `rustc --explain E0277`.
 warning: `wordcraft-mobile` (lib) generated 3 warnings
-error: could not compile `wordcraft-mobile` (lib) due to 21 previous errors; 3 warnings emitted
+error: could not compile `wordcraft-mobile` (lib) due to 16 previous errors; 3 warnings emitted
 warning: build failed, waiting for other jobs to finish...
 ```
