@@ -15,7 +15,7 @@ jobs:
           cargo test -p wordcraft-mobile --no-run --message-format=short > /tmp/test.log 2>/tmp/test.err
           status=$?
           set -e
-          { echo "status=$status"; echo '```'; grep -E "^(/|error|warning)" /tmp/test.err | grep -v "unused workspace" | head -300; echo '```'; } > ci-log.md
+          { echo "status=$status"; echo '```'; sed -e 's/\x1b\[[0-9;]*m//g' /tmp/test.log | grep -vE "^ *Compiling|^ *Downloaded|^ *Updating|^ *Adding|^ *Locking|unused|^ *help:|^ *note:|^ *\||^ *-->|^ *[0-9]+ \|" | tail -200; echo '```'; } > ci-log.md
           git config user.name "honesty-ci"
           git config user.email "ci@honesty.docs"
           git add -f ci-log.md
