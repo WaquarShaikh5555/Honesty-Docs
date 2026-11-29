@@ -36,110 +36,6 @@ help: consider introducing a named lifetime parameter
 91 | pub fn str_of<'a>(v: &'a Json, name: &'a str) -> Option<&'a str> {
    |              ++++     ++              ++                 ++
 
-error[E0603]: module `block` is private
-  --> crates/mobile/src/doc.rs:6:20
-   |
- 6 | use wordcraft_doc::block::Block;
-   |                    ^^^^^  ----- enum `Block` is not publicly re-exported
-   |                    |
-   |                    private module
-   |
-note: the module `block` is defined here
-  --> crates/doc/src/lib.rs:76:1
-   |
-76 | mod block;
-   | ^^^^^^^^^
-
-error[E0603]: module `block` is private
-  --> crates/mobile/src/export.rs:3:20
-   |
- 3 | use wordcraft_doc::block::Block;
-   |                    ^^^^^  ----- enum `Block` is not publicly re-exported
-   |                    |
-   |                    private module
-   |
-note: the module `block` is defined here
-  --> crates/doc/src/lib.rs:76:1
-   |
-76 | mod block;
-   | ^^^^^^^^^
-
-error[E0603]: module `document` is private
-  --> crates/mobile/src/export.rs:4:20
-   |
- 4 | use wordcraft_doc::document::Document;
-   |                    ^^^^^^^^ private module
-   |
-note: the module `document` is defined here
-  --> crates/doc/src/lib.rs:78:1
-   |
-78 | mod document;
-   | ^^^^^^^^^^^^
-
-error[E0603]: module `document` is private
-  --> crates/mobile/src/import.rs:10:20
-   |
-10 | use wordcraft_doc::document::Document;
-   |                    ^^^^^^^^ private module
-   |
-note: the module `document` is defined here
-  --> crates/doc/src/lib.rs:78:1
-   |
-78 | mod document;
-   | ^^^^^^^^^^^^
-
-error[E0603]: module `document` is private
-  --> crates/mobile/src/layout.rs:8:20
-   |
- 8 | use wordcraft_doc::document::Document;
-   |                    ^^^^^^^^ private module
-   |
-note: the module `document` is defined here
-  --> crates/doc/src/lib.rs:78:1
-   |
-78 | mod document;
-   | ^^^^^^^^^^^^
-
-error[E0603]: module `block` is private
-  --> crates/mobile/src/model.rs:12:20
-   |
-12 | use wordcraft_doc::block::{Block, Blocks};
-   |                    ^^^^^   ----- enum `Block` is not publicly re-exported
-   |                    |
-   |                    private module
-   |
-note: the module `block` is defined here
-  --> crates/doc/src/lib.rs:76:1
-   |
-76 | mod block;
-   | ^^^^^^^^^
-
-error[E0603]: module `block` is private
-  --> crates/mobile/src/model.rs:12:20
-   |
-12 | use wordcraft_doc::block::{Block, Blocks};
-   |                    ^^^^^          ------ type alias `Blocks` is not publicly re-exported
-   |                    |
-   |                    private module
-   |
-note: the module `block` is defined here
-  --> crates/doc/src/lib.rs:76:1
-   |
-76 | mod block;
-   | ^^^^^^^^^
-
-error[E0603]: module `document` is private
-  --> crates/mobile/src/model.rs:13:20
-   |
-13 | use wordcraft_doc::document::Document;
-   |                    ^^^^^^^^ private module
-   |
-note: the module `document` is defined here
-  --> crates/doc/src/lib.rs:78:1
-   |
-78 | mod document;
-   | ^^^^^^^^^^^^
-
 error[E0603]: enum `NumFormat` is private
   --> crates/mobile/src/model.rs:14:52
    |
@@ -151,34 +47,6 @@ note: the enum `NumFormat` is defined here
    |
  9 | use crate::section::NumFormat;
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^
-
-error[E0603]: module `document` is private
-  --> crates/mobile/src/sys.rs:41:55
-   |
-41 |     let doc = serde_json::from_slice::<wordcraft_doc::document::Document>(bytes).unwrap_or_default();
-   |                                                       ^^^^^^^^  -------- struct `Document` is not publicly re-exported
-   |                                                       |
-   |                                                       private module
-   |
-note: the module `document` is defined here
-  --> crates/doc/src/lib.rs:78:1
-   |
-78 | mod document;
-   | ^^^^^^^^^^^^
-
-error[E0603]: module `document` is private
-  --> crates/mobile/src/lib.rs:47:46
-   |
-47 |     pub fn from_document(doc: wordcraft_doc::document::Document) -> Shell {
-   |                                              ^^^^^^^^  -------- struct `Document` is not publicly re-exported
-   |                                              |
-   |                                              private module
-   |
-note: the module `document` is defined here
-  --> crates/doc/src/lib.rs:78:1
-   |
-78 | mod document;
-   | ^^^^^^^^^^^^
 
 error: declaration of an `unsafe` function
   --> crates/mobile/src/sys.rs:19:1
@@ -300,19 +168,140 @@ error: usage of an `unsafe` block
 111 | /     unsafe {
 112 | |         drop(CString::from_raw(p));
 113 | |     }
+    | |_____^
 
---- tail ---
+error: usage of the unsafe `no_mangle` attribute
+  --> crates/mobile/src/sys.rs:18:3
+   |
+18 | #[unsafe(no_mangle)]
+   |   ^^^^^^^^^^^^^^^^^
+   |
+   = note: the linker's behavior with multiple libraries exporting duplicate symbol names is undefined and Rust cannot provide guarantees when you manually override them
+
+error: usage of the unsafe `no_mangle` attribute
+  --> crates/mobile/src/sys.rs:33:3
+   |
+33 | #[unsafe(no_mangle)]
+   |   ^^^^^^^^^^^^^^^^^
+   |
+   = note: the linker's behavior with multiple libraries exporting duplicate symbol names is undefined and Rust cannot provide guarantees when you manually override them
+
+error: usage of the unsafe `no_mangle` attribute
+  --> crates/mobile/src/sys.rs:52:3
+   |
+52 | #[unsafe(no_mangle)]
+   |   ^^^^^^^^^^^^^^^^^
+   |
+   = note: the linker's behavior with multiple libraries exporting duplicate symbol names is undefined and Rust cannot provide guarantees when you manually override them
+
+error: usage of the unsafe `no_mangle` attribute
+  --> crates/mobile/src/sys.rs:77:3
+   |
+77 | #[unsafe(no_mangle)]
+   |   ^^^^^^^^^^^^^^^^^
+   |
+   = note: the linker's behavior with multiple libraries exporting duplicate symbol names is undefined and Rust cannot provide guarantees when you manually override them
+
+error: usage of the unsafe `no_mangle` attribute
+  --> crates/mobile/src/sys.rs:90:3
+   |
+90 | #[unsafe(no_mangle)]
+   |   ^^^^^^^^^^^^^^^^^
+   |
+   = note: the linker's behavior with multiple libraries exporting duplicate symbol names is undefined and Rust cannot provide guarantees when you manually override them
+
+error: usage of the unsafe `no_mangle` attribute
+   --> crates/mobile/src/sys.rs:105:3
+    |
+105 | #[unsafe(no_mangle)]
+    |   ^^^^^^^^^^^^^^^^^
+    |
+    = note: the linker's behavior with multiple libraries exporting duplicate symbol names is undefined and Rust cannot provide guarantees when you manually override them
+
+error[E0599]: no method named `into_raw` found for reference `&'static CStr` in the current scope
+   --> crates/mobile/src/sys.rs:119:63
+    |
+119 |         Err(_) => c"{\"err\":\"reply contained a NUL byte\"}".into_raw(),
+    |                                                               ^^^^^^^^
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `CartablePointerLike` which provides `into_raw` is implemented but not in scope; perhaps you want to import it
+    |
+ 10 + use yoke::cartable_ptr::CartablePointerLike;
+    |
+help: there is a method `into` with a similar name
+    |
+119 -         Err(_) => c"{\"err\":\"reply contained a NUL byte\"}".into_raw(),
+119 +         Err(_) => c"{\"err\":\"reply contained a NUL byte\"}".into(),
+    |
+
+error[E0609]: no field `author` on type `CoreProps`
+  --> crates/mobile/src/doc.rs:27:24
+   |
+27 |         model.doc.core.author = v.to_string();
+   |                        ^^^^^^ unknown field
+   |
+   = note: available fields are: `title`, `subject`, `creator`, `keywords`, `description` ... and 5 others
+
+error[E0599]: no method named `block_mut` found for struct `wordcraft_doc::Document` in the current scope
+   --> crates/mobile/src/doc.rs:167:21
+    |
+167 |     match model.doc.block_mut(StoryRef::Body, &p)? {
+    |                     ^^^^^^^^^
+    |
+help: there is a method `block` with a similar name
+    |
+167 -     match model.doc.block_mut(StoryRef::Body, &p)? {
+167 +     match model.doc.block(StoryRef::Body, &p)? {
+    |
+
+error[E0308]: mismatched types
+   --> crates/mobile/src/doc.rs:168:33
+    |
+168 |         Block::Table(t) => Some(t),
+    |                            ---- ^ expected `&mut Table`, found `Table`
+    |                            |
+    |                            arguments to this enum variant are incorrect
+    |
+help: the type constructed contains `wordcraft_doc::Table` due to the type of the argument passed
+   --> crates/mobile/src/doc.rs:168:28
+    |
+168 |         Block::Table(t) => Some(t),
+    |                            ^^^^^-^
+    |                                 |
+    |                                 this argument influences the type of `Some`
+note: tuple variant defined here
+   --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/option.rs:606:4
+help: consider mutably borrowing here
+    |
+168 |         Block::Table(t) => Some(&mut t),
+    |                                 ++++
+
+error[E0308]: mismatched types
+   --> crates/mobile/src/doc.rs:323:39
+    |
+323 |         let Some(p) = model.paragraph(path) else { continue };
+    |                             --------- ^^^^ expected `&str`, found `String`
+    |                             |
+    |                             arguments to this method are incorrect
+    |
+note: method defined here
+   --> crates/mobile/src/model.rs:146:12
+    |
+146 |     pub fn paragraph(&self, path: &str) -> Option<&Paragraph> {
     |            ^^^^^^^^^        ----------
 help: consider borrowing here
     |
 323 |         let Some(p) = model.paragraph(&path) else { continue };
     |                                       +
 
-error[E0614]: type `u32` cannot be dereferenced
-   --> crates/mobile/src/model.rs:697:24
-    |
-697 |             let cell = *p.0[n - 1] as usize;
-    |                        ^^^^^^^^^^^ can't be dereferenced
+error[E0609]: no field `author` on type `CoreProps`
+  --> crates/mobile/src/model.rs:99:37
+   |
+99 |             "author": self.doc.core.author,
+   |                                     ^^^^^^ unknown field
+
+--- tail ---
 
 error[E0308]: mismatched types
   --> crates/mobile/src/lib.rs:67:34
@@ -322,9 +311,20 @@ error[E0308]: mismatched types
    |                     |
    |                     expected due to the type of this binding
 
-Some errors have detailed explanations: E0106, E0308, E0432, E0599, E0603, E0614.
+error[E0502]: cannot borrow `model.doc.styles` as immutable because it is also borrowed as mutable
+   --> crates/mobile/src/doc.rs:308:40
+    |
+307 |     let p = model.paragraph_mut(path)?;
+    |             ----- mutable borrow occurs here
+308 |     let nr = p.props.numbering.or_else(|| model.doc.styles.resolve_para(&p.props).numbering)?;
+    |                                        ^^ ----------------               ------- mutable borrow later captured here by closure
+    |                                        |  |
+    |                                        |  second borrow occurs due to use of `model.doc.styles` in closure
+    |                                        immutable borrow occurs here
+
+Some errors have detailed explanations: E0106, E0308, E0432, E0502, E0599, E0603, E0609, E0614.
 For more information about an error, try `rustc --explain E0106`.
 warning: `wordcraft-mobile` (lib) generated 1 warning
-error: could not compile `wordcraft-mobile` (lib) due to 39 previous errors; 1 warning emitted
+error: could not compile `wordcraft-mobile` (lib) due to 34 previous errors; 1 warning emitted
 warning: build failed, waiting for other jobs to finish...
 ```
