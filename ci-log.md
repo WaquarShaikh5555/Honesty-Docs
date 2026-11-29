@@ -1,43 +1,30 @@
-status=101
+status=0
 ```
-error[E0425]: cannot find function `open_call` in module `cmd`
-  --> crates/mobile/src/lib.rs:65:34
-   |
-65 |             "open" => match cmd::open_call(bytes, request) {
-   |                                  ^^^^^^^^^ not found in `cmd`
-
-error[E0425]: cannot find function `export_call` in module `cmd`
-  --> crates/mobile/src/lib.rs:72:36
-   |
-72 |             "export" => match cmd::export_call(&self.model, request) {
-   |                                    ^^^^^^^^^^^ not found in `cmd`
-
-error: could not compile `wordcraft-mobile` (lib) due to 2 previous errors; 4 warnings emitted
 
 --- tail ---
+  --> crates/mobile/src/value.rs:96:8
    |
-   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+96 | pub fn num_of(v: &Json, name: &str) -> Option<f32> {
+   |        ^^^^^^
 
-warning: unused import: `para_block`
- --> crates/mobile/src/doc.rs:9:37
-  |
-9 | use wordcraft_doc::{Path, StoryRef, para_block};
-  |                                     ^^^^^^^^^^
+warning: function `char_of` is never used
+   --> crates/mobile/src/value.rs:113:8
+    |
+113 | pub fn char_of(v: &Json, name: &str) -> Option<char> {
+    |        ^^^^^^^
 
-warning: unused imports: `int_of` and `s`
-  --> crates/mobile/src/doc.rs:13:26
+warning: `wordcraft-mobile` (lib) generated 26 warnings (run `cargo fix --lib -p wordcraft-mobile` to apply 3 suggestions)
+warning: function `text_of` is never used
+  --> crates/mobile/tests/it/main.rs:24:4
    |
-13 | use crate::value::{Json, int_of, s, str_of};
-   |                          ^^^^^^  ^
+24 | fn text_of(view: &Value, index: usize) -> String {
+   |    ^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-warning: unused import: `Path`
- --> crates/mobile/src/export.rs:4:21
-  |
-4 | use wordcraft_doc::{Path, StoryRef};
-  |                     ^^^^
-
-For more information about this error, try `rustc --explain E0425`.
-warning: `wordcraft-mobile` (lib) generated 4 warnings
-error: could not compile `wordcraft-mobile` (lib) due to 2 previous errors; 4 warnings emitted
-warning: build failed, waiting for other jobs to finish...
+warning: `wordcraft-mobile` (test "it") generated 1 warning
+warning: `wordcraft-mobile` (lib test) generated 26 warnings (26 duplicates)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 17s
+  Executable unittests src/lib.rs (target/debug/build/wordcraft-mobile/f8b872d8e1029834/out/wordcraft_mobile-f8b872d8e1029834)
+  Executable tests/it/main.rs (target/debug/build/wordcraft-mobile/0d5644d98fdeb9ed/out/it-0d5644d98fdeb9ed)
 ```
