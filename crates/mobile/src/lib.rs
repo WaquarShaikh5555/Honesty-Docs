@@ -54,7 +54,7 @@ impl Shell {
     pub fn request(&mut self, text: &str, bytes: &[u8]) -> String {
         let reply = match value::request(text) {
             Ok(request) => self.route(&request, bytes),
-            Err(e) => error_json(&e),
+            Err(e) => error_json(e.as_str()),
         };
         reply.to_string()
     }
@@ -67,11 +67,11 @@ impl Shell {
                     self.model = model;
                     self.model.to_json()
                 }
-                Err(e) => error_json(&e),
+                Err(e) => error_json(e.as_str()),
             },
             "export" => match cmd::export_call(&self.model, request) {
                 Ok(v) => v,
-                Err(e) => error_json(&e),
+                Err(e) => error_json(e.as_str()),
             },
             "close" | "reset" => {
                 let page = value::str_of(request, "page").unwrap_or("letter");
@@ -82,7 +82,7 @@ impl Shell {
                 let mut session = cmd::Session { model: &mut self.model, want_document: false };
                 match cmd::apply_command(&mut session, request) {
                     Ok(v) => v,
-                    Err(e) => error_json(&e),
+                    Err(e) => error_json(e.as_str()),
                 }
             }
         }

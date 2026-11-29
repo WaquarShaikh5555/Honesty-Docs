@@ -120,6 +120,6 @@ pub unsafe extern "C" fn hc_free(p: *mut c_char) {
 fn to_c(text: String) -> *mut c_char {
     match CString::new(text) {
         Ok(c) => c.into_raw(),
-        Err(_) => c"{\"err\":\"reply contained a NUL byte\"}".into_raw(),
+        Err(_) => CString::new("{\"err\":\"reply contained a NUL byte\"}").unwrap_or_default().into_raw(),
     }
 }

@@ -13,11 +13,6 @@ use crate::import;
 use crate::model::{Model, catalog_json};
 use crate::value::{Json, field, int_of, level_of, str_of, truth};
 
-/// What one request did.
-pub struct CommandOutcome {
-    pub json: Json,
-}
-
 /// What a request needs from the session: the model and whether the caller wants the whole
 /// document back with the reply.
 pub struct Session<'a> {
@@ -74,16 +69,7 @@ pub fn apply_command(session: &mut Session<'_>, p: &Json) -> Result<Json, String
         }
         "stats" => Ok(crate::doc::stats(session.model)),
         "outline" => {
-            let mut out = crate::doc::outline(session.model);
-            let labels = crate::model::list_labels(&session.model.doc);
-            if let Some(items) = out.as_array_mut() {
-                for item in items {
-                    if let Some(o) = item.as_object_mut() {
-                        o.insert("labels".into(), Json::from(labels.len()));
-                    }
-                }
-            }
-            Ok(out)
+            Ok(crate::doc::outline(session.model))
         }
         "labels" => Ok(Json::Object(crate::model::list_labels(&session.model.doc).into_iter().map(|(k, v)| (k, Json::String(v))).collect())),
         "catalog" => Ok(catalog_json(&session.model.doc)),
@@ -236,76 +222,3 @@ fn cmd_heading(session: &mut Session<'_>, p: &Json) -> Result<Json, String> {
     }
     Ok(json!({ "done": done }))
 }
-
-/// Save or share: produce the file bytes for a format.
-pub fn export_call(model: &Model, p: &Json) -> Result<Json, String> {
-    let format = str_of(p, "format").unwrap_or("docx");
-    let out = export::export(model, format)?;
-    use base64::Engine as _;
-    let encoded = base64::engine::general_purpose::STANDARD.encode(&out.bytes);
-    Ok(json!({
-        "format": out.format,
-        "name": out.name,
-        "mime": out.mime,
-        "size": out.bytes.len(),
-        "base64": encoded,
-    }))
-}
-
-/// Open a file: the caller names the format (or we sniff it) and passes the bytes separately.
-pub fn open_call(bytes: &[u8], p: &Json) -> Result<Json, String> {
-    let name = str_of(p, "name").map(str::to_string);
-    let mime = str_of(p, "mime").unwrap_or("");
-    let format = str_of(p, "format")
-        .and_then(|f| if f == "auto" { None } else { Some(f.to_string()) })
-        .or_else(|| import::format_for(name.as_deref().unwrap_or(""), mime).map(str::to_string))
-        .or_else(|| sniff(bytes).map(str::to_string))
-        .ok_or("cannot tell what kind of file this is")?;
-    let opened = import::open(&format, bytes, name)?;
-    Ok(opened.model.to_json())
-}
-
-/// Guess a format from the first bytes: ZIP (docx/odt), RTF's `{\rtf`, a CFB (`doc`), or text.
-fn sniff(bytes: &[u8]) -> Option<&'static str> {
-    if bytes.is_empty() {
-        return None;
-    }
-    if bytes.starts_with(b"PK\x03\x04") {
-        // A docx package holds `word/document.xml`; locate it plainly.
-        let hay = bytes;
-        if contains(hay, b"word/document.xml") {
-            return Some("docx");
-        }
-        if contains(hay, b"mimetypeapplication/vnd.oasis.opendocument.text") || contains(hay, b"content.xml") {
-            return Some("odt");
-        }
-        return Some("docx");
-    }
-    if bytes.starts_with(b"{\\rtf") {
-        return Some("rtf");
-    }
-    if bytes.starts_with(b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1") {
-        return Some("doc");
-    }
-    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(2048)]);
-    let trimmed = head.trim_start();
-    if trimmed.starts_with("<?xml") && trimmed.contains("<office:document") {
-        return Some("fodt");
-    }
-    if trimmed.starts_with("<!DOCTYPE html") || trimmed.starts_with("<html") || trimmed.to_ascii_lowercase().contains("<html") {
-        return Some("html");
-    }
-    if trimmed.starts_with('{') && (trimmed.contains("\"body\"") || trimmed.contains("\"lastSection\"")) {
-        return Some("json");
-    }
-    if trimmed.starts_with('#') && trimmed.contains(' ') {
-        return Some("md");
-    }
-    Some("txt")
-}
-
-fn contains(hay: &[u8], needle: &[u8]) -> bool {
-    hay.windows(needle.len()).any(|w| w == needle)
-}
-
-/// Save or share: produce the file bytes for a format.

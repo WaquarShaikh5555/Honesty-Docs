@@ -14,11 +14,7 @@ pub fn paginate(doc: &Document) -> DocLayout {
 
 /// The document's page count.
 pub fn page_count(doc: &Document) -> usize {
-    if fonts_ready() {
-        paginate(doc).pages.len().max(1)
-    } else {
-        1
-    }
+    paginate(doc).pages.len().max(1)
 }
 
 /// The words and characters of the body, for the status bar (no layout needed).

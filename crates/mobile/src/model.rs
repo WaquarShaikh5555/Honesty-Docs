@@ -97,7 +97,7 @@ impl Model {
                 "footer": n(sect.footer),
             },
             "title": self.doc.core.title,
-            "author": self.doc.core.author,
+            "author": self.doc.core.creator,
             "words": self.doc.word_count(),
             "chars": self.doc.plain_text(StoryRef::Body).chars().count(),
             "fileName": self.file_name,
@@ -695,7 +695,7 @@ pub fn cell_blocks(doc: &Document, path: &str) -> Option<Blocks> {
     match block {
         Block::Table(t) => {
             let row = *p.0.get(n - 2)? as usize;
-            let cell = *p.0[n - 1] as usize;
+            let cell = p.0[n - 1] as usize;
             t.rows.get(row).and_then(|r| r.cells.get(cell)).map(|c| c.blocks.clone())
         }
         Block::Para(_) => None,

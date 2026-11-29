@@ -24,7 +24,8 @@ pub fn set_properties(model: &mut Model, props: &Json) {
         model.doc.core.title = v.to_string();
     }
     if let Some(v) = str_of(props, "author") {
-        model.doc.core.author = v.to_string();
+        model.doc.core.creator = v.to_string();
+        model.doc.core.last_modified_by = v.to_string();
     }
     if let Some(v) = str_of(props, "subject") {
         model.doc.core.subject = v.to_string();
@@ -164,10 +165,7 @@ pub fn insert_table(model: &mut Model, at: i64, rows: usize, cols: usize, parent
 /// A table by path.
 fn table_mut<'a>(model: &'a mut Model, path: &str) -> Option<&'a mut Table> {
     let p = crate::model::parse_path(path)?;
-    match model.doc.block_mut(StoryRef::Body, &p)? {
-        Block::Table(t) => Some(t),
-        Block::Para(_) => None,
-    }
+    model.doc.table_mut(StoryRef::Body, &p).ok()
 }
 
 /// Operations on the table at `path` (from the table toolbar).
@@ -304,12 +302,15 @@ pub fn apply_list(model: &mut Model, paths: &[String], kind: Option<&str>, level
 
 /// Set a paragraph's indent level inside a list (Tab / Shift+Tab on a list item).
 pub fn set_list_level(model: &mut Model, path: &str, delta: i8) -> Option<u8> {
-    let p = model.paragraph_mut(path)?;
-    let nr = p.props.numbering.or_else(|| model.doc.styles.resolve_para(&p.props).numbering)?;
+    let nr = {
+        let p = model.paragraph(path)?;
+        p.props.numbering.or_else(|| model.doc.styles.resolve_para(&p.props).numbering)?
+    };
     if nr.num == 0 {
         return None;
     }
     let level = (i16::from(nr.level) + i16::from(delta)).clamp(0, 8) as u8;
+    let p = model.paragraph_mut(path)?;
     p.props.numbering = Some(wordcraft_doc::props::NumRef { num: nr.num, level });
     p.props.list_item = Some(level);
     p.touch();
@@ -320,7 +321,7 @@ pub fn set_list_level(model: &mut Model, path: &str, delta: i8) -> Option<u8> {
 pub fn outline(model: &Model) -> Json {
     let mut items = Vec::new();
     for path in model.paragraph_paths() {
-        let Some(p) = model.paragraph(path) else { continue };
+        let Some(p) = model.paragraph(&path) else { continue };
         let style = p.props.style.clone().unwrap_or_else(|| "Normal".to_string());
         let level = heading_level(&style);
         let muted = style == "Title";
