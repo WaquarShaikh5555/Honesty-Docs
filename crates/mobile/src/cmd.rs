@@ -222,3 +222,73 @@ fn cmd_heading(session: &mut Session<'_>, p: &Json) -> Result<Json, String> {
     }
     Ok(json!({ "done": done }))
 }
+
+/// Save or share: produce the file bytes for a format.
+pub fn export_call(model: &Model, p: &Json) -> Result<Json, String> {
+    let format = str_of(p, "format").unwrap_or("docx");
+    let out = export::export(model, format)?;
+    use base64::Engine as _;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(&out.bytes);
+    Ok(json!({
+        "format": format,
+        "name": out.name,
+        "mime": out.mime,
+        "title": out.format,
+        "size": out.bytes.len(),
+        "base64": encoded,
+    }))
+}
+
+/// Open a file the app read (`bytes`) and answer with the new document's view.
+pub fn open_call(bytes: &[u8], p: &Json) -> Result<Model, String> {
+    let name = str_of(p, "name").unwrap_or("").to_string();
+    let mime = str_of(p, "mime").unwrap_or("").to_string();
+    let format = match str_of(p, "format") {
+        Some(f) if f != "auto" => f.to_string(),
+        _ => import::format_for(&name, &mime)
+            .map(str::to_string)
+            .or_else(|| sniff(bytes).map(str::to_string))
+            .ok_or("this file is not a document Honesty Docs can open")?,
+    };
+    let opened = import::open(&format, bytes, (!name.is_empty()).then(|| name.clone()))?;
+    Ok(opened.model)
+}
+
+/// The format of a file from its first bytes, when the name and MIME type say nothing.
+fn sniff(bytes: &[u8]) -> Option<&'static str> {
+    let head = &bytes[..bytes.len().min(1200)];
+    if head.starts_with(b"PK\x03\x04") {
+        if contains(head, b"word/document.xml") || contains(head, b"mimetypeapplication/vnd.oasis") {
+            return Some("docx");
+        }
+        if contains(head, b"mimetype") && contains(head, b"opendocument.text") {
+            return Some("odt");
+        }
+        return Some("docx");
+    }
+    if head.starts_with(&[0xD0, 0xCF, 0x11, 0xE0]) {
+        return Some("doc");
+    }
+    if head.starts_with(b"{\\rtf") {
+        return Some("rtf");
+    }
+    if head.starts_with(b"%PDF") {
+        return None;
+    }
+    let text = String::from_utf8_lossy(head);
+    let trimmed = text.trim_start();
+    if trimmed.starts_with("<?xml") && trimmed.contains("<office:document") {
+        return Some("fodt");
+    }
+    if trimmed.starts_with("<!DOCTYPE html") || trimmed.to_ascii_lowercase().contains("<html") {
+        return Some("html");
+    }
+    if trimmed.starts_with('{') && (trimmed.contains("\"body\"") || trimmed.contains("\"lastSection\"")) {
+        return Some("json");
+    }
+    Some("txt")
+}
+
+fn contains(hay: &[u8], needle: &[u8]) -> bool {
+    hay.windows(needle.len()).any(|w| w == needle)
+}
