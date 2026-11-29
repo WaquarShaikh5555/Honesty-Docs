@@ -1,0 +1,95 @@
+name: Android
+
+# Builds Honesty Docs: the Rust document core as a JNI .so for arm64-v8a (and x86_64 for the
+# emulator), then the Kotlin/Compose app, then a signed-but-debuggable APK you can install.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "arena/**"]
+    paths:
+      - "crates/mobile/**"
+      - "android/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "crates/mobile/**"
+      - "android/**"
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust with the Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+
+      - name: Install the NDK
+        run: |
+          set -euo pipefail
+          NDK_VERSION=r27c
+          curl -sSL -o /tmp/ndk.zip "https://dl.google.com/android/repository/android-ndk-$NDK_VERSION-linux.zip"
+          unzip -q /tmp/ndk.zip -d /opt/ndk
+          echo "ANDROID_NDK_HOME=/opt/ndk/android-ndk-$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build the native core (arm64-v8a, x86_64)
+        run: |
+          set -euo pipefail
+          TC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+          for t in aarch64-linux-android x86_64-linux-android; do
+            case "$t" in
+              aarch64-linux-android) api=26 ;;
+              *) api=26 ;;
+            esac
+            export "CARGO_TARGET_$(echo $t | tr 'a-z-' 'A-Z_')_LINKER=$TC/bin/$t$api-clang"
+            export "CC_${t//-/_}=$TC/bin/$t$api-clang"
+            export "AR_${t//-/_}=$TC/bin/llvm-ar"
+          done
+          cargo build -p wordcraft-mobile --release --target aarch64-linux-android
+          cargo build -p wordcraft-mobile --release --target x86_64-linux-android
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/x86_64
+          cp target/aarch64-linux-android/release/libwordcraft_mobile.so android/app/src/main/jniLibs/arm64-v8a/
+          cp target/x86_64-linux-android/release/libwordcraft_mobile.so android/app/src/main/jniLibs/x86_64/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease assembleDebug
+
+      - name: Sign the release APK with a debug key (installable everywhere)
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -keystore /tmp/honesty.jks -storepass honesty -keypass honesty \
+            -alias honesty -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Honesty Docs, O=Honesty, C=IN" >/dev/null 2>&1
+          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+          "$BT/apksigner" sign --ks /tmp/honesty.jks --ks-pass pass:honesty --key-pass pass:honesty \
+            --out HonestyDocs.apk /tmp/aligned.apk
+          "$BT/apksigner" verify --print-certs HonestyDocs.apk | head -5
+          ls -la HonestyDocs.apk
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HonestyDocs-apk
+          path: HonestyDocs.apk
+          if-no-files-found: error

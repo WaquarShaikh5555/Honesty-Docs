@@ -1,0 +1,27 @@
+[package]
+name = "wordcraft-mobile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Honesty Docs document core: the flat JSON/JS bridge between the Android (Kotlin) editor and WordCraft's document model, file formats and PDF export"
+
+[lints]
+workspace = true
+
+[dependencies]
+wordcraft-doc = { workspace = true }
+wordcraft-docx = { workspace = true }
+wordcraft-docbin = { workspace = true }
+wordcraft-formats = { workspace = true }
+wordcraft-pdf = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+base64 = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
+[dev-dependencies]
+# `cargo test -p wordcraft-mobile` runs against the same fixed fonts the layout tests use.
+wordcraft-layout = { workspace = true }
+wordcraft-fonts = { workspace = true, features = ["test-support"] }
