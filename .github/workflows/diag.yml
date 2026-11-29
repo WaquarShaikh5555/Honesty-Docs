@@ -1,5 +1,8 @@
 name: diag
 on: [push, workflow_dispatch]
+permissions:
+  issues: write
+  contents: read
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -14,9 +17,8 @@ jobs:
           cargo test -p wordcraft-mobile --no-run --message-format=json > /tmp/out.json 2>/tmp/err.log
           status=$?
           set -e
-          echo "status=$status size=$(wc -c < /tmp/out.json) errsize=$(wc -c < /tmp/err.log)"
           python3 -c "
-import json,sys
+import json
 out=[]
 for line in open('/tmp/out.json',errors='ignore'):
     try: v=json.loads(line)
@@ -28,9 +30,17 @@ for line in open('/tmp/out.json',errors='ignore'):
 open('/tmp/diag.txt','w').write('\n'.join(out))
 print('errors:',len(out))
 "
-          { echo "status=$status"; echo '```'; head -200 /tmp/diag.txt; echo '--- stderr ---'; tail -30 /tmp/err.log; echo '--- stdout head ---'; head -c 600 /tmp/out.json; echo '```'; } > ci-log.md
-          git config user.name "honesty-ci"
-          git config user.email "ci@honesty.docs"
-          git add -f ci-log.md
-          git commit -m "ci: log [skip ci]" || true
-          git push origin HEAD || true
+          {
+            echo "status=$status"
+            echo
+            echo '```'
+            head -300 /tmp/diag.txt
+            echo
+            echo '--- stderr tail ---'
+            tail -25 /tmp/err.log
+            echo '```'
+          } > /tmp/body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "diag $(date +%s)" --body-file /tmp/body.md || \
+          gh issue comment 1 --repo "$GITHUB_REPOSITORY" --body-file /tmp/body.md || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
