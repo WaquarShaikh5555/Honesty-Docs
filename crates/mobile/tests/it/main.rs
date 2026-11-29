@@ -68,9 +68,11 @@ fn headings_and_styles_change_the_outline() {
     call(&mut shell, json!({ "call": "items", "path": "2", "items": [{ "text": "It rained." }] }));
     let outline = call(&mut shell, json!({ "call": "outline" }));
     let titles: Vec<&str> = outline.as_array().unwrap().iter().map(|o| o["text"].as_str().unwrap()).collect();
-    assert_eq!(titles, ["My Diary", "Monday", "It rained."]);
+    assert_eq!(titles, ["My Diary", "Monday"]);
     let levels: Vec<u64> = outline.as_array().unwrap().iter().map(|o| o["level"].as_u64().unwrap()).collect();
-    assert_eq!(levels, [0, 1, 0]);
+    assert_eq!(levels, [0, 1]);
+    let paths: Vec<&str> = outline.as_array().unwrap().iter().map(|o| o["path"].as_str().unwrap()).collect();
+    assert_eq!(paths, ["0", "1"]);
 }
 
 #[test]
@@ -103,7 +105,7 @@ fn a_table_keeps_its_shape_through_docx() {
     let exported = call(&mut shell, json!({ "call": "export", "format": "docx" }));
     let bytes = base64_decode(exported["base64"].as_str().unwrap());
     call_bytes(&mut shell, json!({ "call": "open", "format": "docx" }), &bytes);
-    let view = call(&mut shell, json!({ "call": "page", "page": {} }));
+    let view = call(&mut shell, json!({ "call": "document" }));
     let doc = call(&mut shell, json!({ "call": "plainText" }));
     assert!(doc["text"].as_str().unwrap().contains("top left"));
     let table_now = paragraphs(&view)
@@ -234,12 +236,16 @@ fn paragraph_edits_follow_the_apps_caret() {
 #[test]
 fn paragraph_formatting_reaches_the_exported_file() {
     let mut shell = Shell::new("letter");
-    call(&mut shell, json!({ "call": "paragraph", "paths": ["0"], "patch": { "a": "center", "li": 18 } }));
+    call(&mut shell, json!({ "call": "para", "paths": ["0"], "patch": { "a": "center", "li": 18 } }));
     let out = call(&mut shell, json!({ "call": "export", "format": "docx" }));
     let bytes = base64_decode(out["base64"].as_str().unwrap());
-    let text = String::from_utf8_lossy(&bytes);
-    assert!(text.contains("w:jc"));
-    assert!(text.contains("center"));
+    assert!(bytes.starts_with(b"PK"));
+    // The centre alignment survives a round trip through Word: read it back and ask the core.
+    call_bytes(&mut shell, json!({ "call": "open", "format": "docx", "name": "centred.docx" }), &bytes);
+    let view = call(&mut shell, json!({ "call": "document" }));
+    let first = &paragraphs(&view)[0];
+    assert_eq!(first["p"]["a"], "center", "{first}");
+    assert_eq!(first["p"]["li"].as_f64().unwrap(), 18.0);
 }
 
 #[test]

@@ -115,7 +115,11 @@ pub fn join_back(model: &mut Model, path: &str) -> Option<Json> {
         head.append(tail);
     }
     model.doc.remove_block(StoryRef::Body, &p).ok()?;
-    Some(json!({ "path": prev.0.iter().map(u32::to_string).collect::<Vec<_>>().join("."), "caret": head_len }))
+    Some(json!({
+        "done": true,
+        "path": prev.0.iter().map(u32::to_string).collect::<Vec<_>>().join("."),
+        "caret": head_len,
+    }))
 }
 
 /// Remove a block (an empty paragraph deleted at the start of a cell or of the body), unless
