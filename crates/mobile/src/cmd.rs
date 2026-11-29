@@ -68,6 +68,7 @@ pub fn apply_command(session: &mut Session<'_>, p: &Json) -> Result<Json, String
             Ok(json!({ "done": true, "page": crate::doc::page_info(session.model) }))
         }
         "stats" => Ok(crate::doc::stats(session.model)),
+        "document" => Ok(session.model.to_json()),
         "outline" => {
             Ok(crate::doc::outline(session.model))
         }

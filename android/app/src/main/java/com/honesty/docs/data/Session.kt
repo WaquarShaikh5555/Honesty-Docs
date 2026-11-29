@@ -81,17 +81,12 @@ class Session(
     // Lifecycle
 
     suspend fun refresh() {
-        val view = document()
-        _state.update { it.copy(document = view) }
-    }
-
-    private suspend fun document(): DocumentView {
-        val reply = engine.request(JSONObject().put("call", "page").put("page", JSONObject()))
-        // `page` answers with its own echo; ask for the document explicitly with a no-op call.
-        val full = engine.request(JSONObject().put("call", "stats"))
-        val doc = full.optJSONObject("document") ?: reply.optJSONObject("document")
-        if (doc != null) return DocumentView.fromJson(doc)
-        return _state.value.document
+        try {
+            val doc = engine.request(JSONObject().put("call", "document"))
+            if (doc.has("blocks")) _state.update { it.copy(document = DocumentView.fromJson(doc)) }
+        } catch (e: EngineException) {
+            report(e)
+        }
     }
 
     suspend fun documentJson(): String = engine.documentJson()

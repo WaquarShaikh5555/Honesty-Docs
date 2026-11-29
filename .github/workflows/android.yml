@@ -27,6 +27,10 @@ jobs:
     name: Native core
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # The release core is 60 MB of debug info per target without this, and the cross-compile
+      # is the slowest step: build the artifact, not the debugger's.
+      RUSTFLAGS: -C debuginfo=0
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -56,13 +60,11 @@ jobs:
           status=$?
           set -e
           if [ $status -ne 0 ]; then
-            { echo "# Native build diagnostics"; echo; echo '```'; grep -E "^(error|warning)|^  -->" -A6 /tmp/build.log | head -500; echo '```'; } > build-diagnostics.md
-            git config user.name "honesty-ci"
-            git config user.email "ci@honesty.docs"
-            git add -f build-diagnostics.md
-            git commit -m "ci: native build diagnostics [skip ci]" || true
-            git push || true
-            grep -E "^(error|warning)|^  -->" -A6 /tmp/build.log | head -500
+            sed -e 's/\x1b\[[0-9;]*m//g' /tmp/build.log > /tmp/native.txt
+            awk '/^error(\[|:)/{p=1} /^warning:/{p=0} p' /tmp/native.txt | head -160 | while IFS= read -r l; do
+              echo "::error::native: ${l//\r/}"
+            done
+            tail -25 /tmp/native.txt | while IFS= read -r l; do echo "::error::native-tail: ${l//\r/}"; done
             exit 1
           fi
           tail -20 /tmp/build.log
@@ -93,13 +95,14 @@ jobs:
           status=$?
           set -e
           if [ $status -ne 0 ]; then
-            { echo "# Core test diagnostics"; echo; echo '```'; grep -E "^(error|warning)|^  -->|FAILED|panicked|assertion|left:" -A8 /tmp/test.log | head -500; echo '```'; } > build-diagnostics.md
-            git config user.name "honesty-ci"
-            git config user.email "ci@honesty.docs"
-            git add -f build-diagnostics.md
-            git commit -m "ci: test diagnostics [skip ci]" || true
-            git push || true
-            tail -300 /tmp/test.log
+            sed -e 's/\x1b\[[0-9;]*m//g' /tmp/test.log > /tmp/test.txt
+            awk '/^error(\[|:)/{p=1} /^warning:/{p=0} p' /tmp/test.txt | head -160 | while IFS= read -r l; do
+              echo "::error::test: ${l//\r/}"
+            done
+            grep -E "FAILED|panicked|assertion|left:|right:" /tmp/test.txt | head -60 | while IFS= read -r l; do
+              echo "::error::test-assert: ${l//\r/}"
+            done
+            tail -120 /tmp/test.txt | while IFS= read -r l; do echo "::error::test-tail: ${l//\r/}"; done
             exit 1
           fi
           tail -30 /tmp/test.log
@@ -129,13 +132,10 @@ jobs:
           status=$?
           set -e
           if [ $status -ne 0 ]; then
-            { echo "# App build diagnostics"; echo; echo '```'; grep -E "^e: |error:|FAILURE|What went wrong|Caused by|> Task .* FAILED" -A6 /tmp/gradle.log | head -500; echo '```'; } > ../build-diagnostics.md
-            git config user.name "honesty-ci"
-            git config user.email "ci@honesty.docs"
-            git add -f ../build-diagnostics.md
-            git commit -m "ci: app build diagnostics [skip ci]" || true
-            git push || true
-            tail -300 /tmp/gradle.log
+            grep -E "^e: |error:|FAILURE|What went wrong|Caused by|> Task .* FAILED|Unresolved reference|Type mismatch|Cannot access|Unresolved" /tmp/gradle.log | head -200 | while IFS= read -r l; do
+              echo "::error::app: ${l//\r/}"
+            done
+            tail -80 /tmp/gradle.log | while IFS= read -r l; do echo "::error::app-tail: ${l//\r/}"; done
             exit 1
           fi
           tail -20 /tmp/gradle.log
