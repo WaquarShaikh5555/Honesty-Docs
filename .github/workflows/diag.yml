@@ -1,8 +1,7 @@
 name: diag
 on: [push, workflow_dispatch]
 permissions:
-  contents: read
-  checks: write
+  contents: write
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -26,24 +25,15 @@ for line in open('/tmp/out.json',errors='ignore'):
     if v.get('reason')!='compiler-message': continue
     m=v.get('message') or {}
     if m.get('level')!='error': continue
-    r=(m.get('rendered') or '')
-    out.append(r.replace('\r',''))
+    out.append((m.get('rendered') or '').replace('\x1b',''))
 open('/tmp/diag.txt','w').write('\n'.join(out))
 print('errors:',len(out))
 "
-          # Group annotations so the whole multi-line rustc report rides in one message.
-          i=1
-          python3 - <<'PY' > /tmp/anns.txt
-          import re
-          text = open('/tmp/diag.txt').read()
-          parts = re.split(r'\n(?=error)', text)
-          for p in parts[:20]:
-              flat = ' ~ '.join(line for line in p.strip().splitlines() if line.strip())
-              print(flat[:3800])
-          PY
-          while IFS= read -r line; do
-            [ -z "$line" ] && continue
-            echo "::error title=rustc $i::${line}"
-            i=$((i+1))
-          done < /tmp/anns.txt
-          echo "::error::cargo status=$status"
+          { echo "status=$status"; echo '```'; head -260 /tmp/diag.txt; echo '--- stderr tail ---'; tail -20 /tmp/err.log; echo '```'; } > ci-log.md
+          cp ci-log.md /tmp/ci-log.md
+          git config user.name "honesty-ci"
+          git config user.email "ci@honesty.docs"
+          git add -f ci-log.md
+          git commit -m "ci: log [skip ci]" || true
+          # Push the first time, and every time the log content changes.
+          git push origin HEAD 2>&1 | tail -2 || true
