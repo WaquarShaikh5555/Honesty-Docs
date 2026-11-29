@@ -1,0 +1,1 @@
+-keep class com.honesty.docs.core.Native { *; }

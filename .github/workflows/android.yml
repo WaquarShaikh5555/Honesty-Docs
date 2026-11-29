@@ -1,7 +1,9 @@
 name: Android
 
-# Builds Honesty Docs: the Rust document core as a JNI .so for arm64-v8a (and x86_64 for the
-# emulator), then the Kotlin/Compose app, then a signed-but-debuggable APK you can install.
+# Honesty Docs: the Rust document core as a JNI library, then the Kotlin/Compose app, then an
+# installable APK. Every build leaves its diagnostics in build-diagnostics.md when a step fails,
+# so the failure is readable without the Actions log.
+
 on:
   workflow_dispatch:
   push:
@@ -18,25 +20,21 @@ on:
       - "android/**"
 
 env:
-  CARGO_TERM_COLOR: always
+  CARGO_TERM_COLOR: never
 
 jobs:
-  apk:
-    name: Build APK
+  native:
+    name: Native core
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Rust with the Android targets
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,x86_64-linux-android
-
       - uses: Swatinem/rust-cache@v2
         with:
-          key: android
-
+          key: android-native
       - name: Install the NDK
         run: |
           set -euo pipefail
@@ -44,51 +42,117 @@ jobs:
           curl -sSL -o /tmp/ndk.zip "https://dl.google.com/android/repository/android-ndk-$NDK_VERSION-linux.zip"
           unzip -q /tmp/ndk.zip -d /opt/ndk
           echo "ANDROID_NDK_HOME=/opt/ndk/android-ndk-$NDK_VERSION" >> "$GITHUB_ENV"
-
       - name: Build the native core (arm64-v8a, x86_64)
         run: |
           set -euo pipefail
           TC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
           for t in aarch64-linux-android x86_64-linux-android; do
-            case "$t" in
-              aarch64-linux-android) api=26 ;;
-              *) api=26 ;;
-            esac
-            export "CARGO_TARGET_$(echo $t | tr 'a-z-' 'A-Z_')_LINKER=$TC/bin/$t$api-clang"
-            export "CC_${t//-/_}=$TC/bin/$t$api-clang"
+            export "CARGO_TARGET_$(echo $t | tr 'a-z-' 'A-Z_')_LINKER=$TC/bin/$t26-clang"
+            export "CC_${t//-/_}=$TC/bin/$t26-clang"
             export "AR_${t//-/_}=$TC/bin/llvm-ar"
           done
-          cargo build -p wordcraft-mobile --release --target aarch64-linux-android
+          set +e
+          cargo build -p wordcraft-mobile --release --target aarch64-linux-android > /tmp/build.log 2>&1
+          status=$?
+          set -e
+          if [ $status -ne 0 ]; then
+            { echo "# Native build diagnostics"; echo; echo '```'; grep -E "^(error|warning)|^  -->" -A6 /tmp/build.log | head -500; echo '```'; } > build-diagnostics.md
+            git config user.name "honesty-ci"
+            git config user.email "ci@honesty.docs"
+            git add -f build-diagnostics.md
+            git commit -m "ci: native build diagnostics [skip ci]" || true
+            git push || true
+            grep -E "^(error|warning)|^  -->" -A6 /tmp/build.log | head -500
+            exit 1
+          fi
+          tail -20 /tmp/build.log
           cargo build -p wordcraft-mobile --release --target x86_64-linux-android
-          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/x86_64
-          cp target/aarch64-linux-android/release/libwordcraft_mobile.so android/app/src/main/jniLibs/arm64-v8a/
-          cp target/x86_64-linux-android/release/libwordcraft_mobile.so android/app/src/main/jniLibs/x86_64/
+          mkdir -p out/arm64-v8a out/x86_64
+          cp target/aarch64-linux-android/release/libwordcraft_mobile.so out/arm64-v8a/
+          cp target/x86_64-linux-android/release/libwordcraft_mobile.so out/x86_64/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-libs
+          path: out/**
+          if-no-files-found: error
 
+  test:
+    name: Core tests (host)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: host-tests
+      - name: Test the bridge
+        run: |
+          set +e
+          cargo test -p wordcraft-mobile > /tmp/test.log 2>&1
+          status=$?
+          set -e
+          if [ $status -ne 0 ]; then
+            { echo "# Core test diagnostics"; echo; echo '```'; grep -E "^(error|warning)|^  -->|FAILED|panicked|assertion|left:" -A8 /tmp/test.log | head -500; echo '```'; } > build-diagnostics.md
+            git config user.name "honesty-ci"
+            git config user.email "ci@honesty.docs"
+            git add -f build-diagnostics.md
+            git commit -m "ci: test diagnostics [skip ci]" || true
+            git push || true
+            tail -300 /tmp/test.log
+            exit 1
+          fi
+          tail -30 /tmp/test.log
+
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-libs
+          path: android/app/src/main/jniLibs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-
       - uses: gradle/actions/setup-gradle@v4
-
       - name: Build the APK
-        working-directory: android
-        run: ./gradlew --no-daemon assembleRelease assembleDebug
-
+        run: |
+          set -euo pipefail
+          cd android
+          set +e
+          ./gradlew --no-daemon assembleRelease assembleDebug --stacktrace > /tmp/gradle.log 2>&1
+          status=$?
+          set -e
+          if [ $status -ne 0 ]; then
+            { echo "# App build diagnostics"; echo; echo '```'; grep -E "^e: |error:|FAILURE|What went wrong|Caused by|> Task .* FAILED" -A6 /tmp/gradle.log | head -500; echo '```'; } > ../build-diagnostics.md
+            git config user.name "honesty-ci"
+            git config user.email "ci@honesty.docs"
+            git add -f ../build-diagnostics.md
+            git commit -m "ci: app build diagnostics [skip ci]" || true
+            git push || true
+            tail -300 /tmp/gradle.log
+            exit 1
+          fi
+          tail -20 /tmp/gradle.log
       - name: Sign the release APK with a debug key (installable everywhere)
         run: |
           set -euo pipefail
-          BT="$ANDROID_HOME/build-tools/35.0.0"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "build tools: $BT"
           keytool -genkeypair -keystore /tmp/honesty.jks -storepass honesty -keypass honesty \
             -alias honesty -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Honesty Docs, O=Honesty, C=IN" >/dev/null 2>&1
-          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk 2>/dev/null || \
+            "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release.apk /tmp/aligned.apk
           "$BT/apksigner" sign --ks /tmp/honesty.jks --ks-pass pass:honesty --key-pass pass:honesty \
             --out HonestyDocs.apk /tmp/aligned.apk
           "$BT/apksigner" verify --print-certs HonestyDocs.apk | head -5
           ls -la HonestyDocs.apk
-
-      - name: Upload the APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: HonestyDocs-apk
           path: HonestyDocs.apk
