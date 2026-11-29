@@ -14,8 +14,23 @@ jobs:
           cargo test -p wordcraft-mobile --no-run --message-format=json > /tmp/out.json 2>/tmp/err.log
           status=$?
           set -e
-          jq -r 'select(.reason=="compiler-message") | .message.rendered' /tmp/out.json > /tmp/diag.txt 2>/dev/null
-          { echo "status=$status"; echo '```'; grep -v "unused workspace dependency" /tmp/diag.txt | head -160; echo '```'; } > ci-log.md
+          python3 - <<'PY' > /tmp/diag.txt
+          import json
+          for line in open("/tmp/out.json", errors="ignore"):
+              try:
+                  v = json.loads(line)
+              except Exception:
+                  continue
+              if v.get("reason") == "compiler-message":
+                  msg = v.get("message") or {}
+                  level = msg.get("level", "")
+                  text = msg.get("rendered") or ""
+                  if "unused workspace dependency" in text or "unused field" in text or "was not used in the crate graph" in text:
+                      continue
+                  if level in ("error", "warning"):
+                      print(text)
+          PY
+          { echo "status=$status"; echo '```'; head -220 /tmp/diag.txt; echo '```'; } > ci-log.md
           git config user.name "honesty-ci"
           git config user.email "ci@honesty.docs"
           git add -f ci-log.md
