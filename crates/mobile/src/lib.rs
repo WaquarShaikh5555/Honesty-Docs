@@ -44,7 +44,7 @@ impl Shell {
 
     /// A shell on an existing document (a test fixture, or a document restored from the
     /// app's recovery store).
-    pub fn from_document(doc: wordcraft_doc::document::Document) -> Shell {
+    pub fn from_document(doc: wordcraft_doc::Document) -> Shell {
         Shell { model: Model::from_document(doc) }
     }
 

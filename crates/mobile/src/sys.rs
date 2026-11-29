@@ -38,7 +38,7 @@ pub unsafe extern "C" fn hc_from_json(json: *const u8, len: usize) -> *mut Shell
     } else {
         unsafe { std::slice::from_raw_parts(json, len) }
     };
-    let doc = serde_json::from_slice::<wordcraft_doc::document::Document>(bytes).unwrap_or_default();
+    let doc = serde_json::from_slice::<wordcraft_doc::Document>(bytes).unwrap_or_default();
     Box::into_raw(Box::new(Shell::from_document(doc)))
 }
 

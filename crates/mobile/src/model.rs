@@ -9,8 +9,8 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use wordcraft_doc::block::{Block, Blocks};
-use wordcraft_doc::document::Document;
+use wordcraft_doc::{Block, Blocks};
+use wordcraft_doc::Document;
 use wordcraft_doc::numbering::{Counters, ListKind, NumFormat, Numbering};
 use wordcraft_doc::para::{Paragraph, Run};
 use wordcraft_doc::props::{Align, CharProps, LineSpacing, ParaProps, Rgb, TextColor, Underline, VertAlign};

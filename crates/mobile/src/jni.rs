@@ -55,7 +55,7 @@ pub extern "system" fn Java_com_honesty_docs_core_Native_nativeRestore(
     json: JString<'_>,
 ) -> jlong {
     let text = read_string(&mut env, &json).unwrap_or_default();
-    let doc = serde_json::from_str::<wordcraft_doc::document::Document>(&text).unwrap_or_default();
+    let doc = serde_json::from_str::<wordcraft_doc::Document>(&text).unwrap_or_default();
     Box::into_raw(Box::new(Shell::from_document(doc))) as usize as jlong
 }
 

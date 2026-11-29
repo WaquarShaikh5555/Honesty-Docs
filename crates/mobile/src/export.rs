@@ -1,7 +1,7 @@
 //! Saving and sharing: .docx, .odt, .rtf, .html, .md, .txt, PDF and the app's own JSON.
 
-use wordcraft_doc::block::Block;
-use wordcraft_doc::document::Document;
+use wordcraft_doc::Block;
+use wordcraft_doc::Document;
 use wordcraft_doc::props::{Border, BorderStyle, Borders, Rgb};
 use wordcraft_doc::{Path, StoryRef};
 

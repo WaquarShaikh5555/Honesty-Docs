@@ -5,7 +5,7 @@
 
 use std::sync::OnceLock;
 
-use wordcraft_doc::document::Document;
+use wordcraft_doc::Document;
 use wordcraft_layout::{DocLayout, LayoutCache, LayoutOptions, layout};
 
 /// Lay a document out with the app's default options (no mark-up, digits as typed).

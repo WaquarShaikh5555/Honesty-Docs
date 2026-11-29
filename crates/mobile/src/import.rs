@@ -7,7 +7,7 @@
 //! never changed on a document the user edited here (the app only imports files it opens
 //! fresh), so a document saved by this app round-trips exactly.
 
-use wordcraft_doc::document::Document;
+use wordcraft_doc::Document;
 
 use crate::model::Model;
 

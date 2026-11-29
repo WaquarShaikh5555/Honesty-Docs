@@ -3,7 +3,7 @@
 //! inserting and changing tables).
 
 use serde_json::json;
-use wordcraft_doc::block::Block;
+use wordcraft_doc::Block;
 use wordcraft_doc::para::Paragraph;
 use wordcraft_doc::props::CharProps;
 use wordcraft_doc::table::{Cell, Row, Table};
