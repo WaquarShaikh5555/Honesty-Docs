@@ -3,12 +3,13 @@
 //! The layout runs the same engine the desktop app and the PDF writer use, with the bundled
 //! fonts, so the page count and the printed pages agree.
 
-use wordcraft_doc::{DocLayout, Document};
+use wordcraft_doc::Document;
+use wordcraft_layout::{DocLayout, LayoutCache, LayoutOptions, layout};
 
 
 /// Lay a document out with the app's default options (no mark-up, digits as typed).
 pub fn paginate(doc: &Document) -> DocLayout {
-    wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &wordcraft_layout::LayoutOptions::default())
+    layout(doc, &mut LayoutCache::new(), &LayoutOptions::default())
 }
 
 /// The document's page count.

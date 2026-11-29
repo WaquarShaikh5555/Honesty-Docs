@@ -23,6 +23,7 @@ type_complexity = "allow"
 wordcraft-doc = { workspace = true }
 wordcraft-docx = { workspace = true }
 wordcraft-docbin = { workspace = true }
+wordcraft-layout = { workspace = true }
 wordcraft-formats = { workspace = true }
 wordcraft-pdf = { workspace = true }
 serde = { workspace = true }
@@ -34,5 +35,5 @@ jni = "0.21"
 
 [dev-dependencies]
 # `cargo test -p wordcraft-mobile` runs against the same fixed fonts the layout tests use.
-wordcraft-layout = { workspace = true }
 wordcraft-fonts = { workspace = true, features = ["test-support"] }
+base64 = { workspace = true }
