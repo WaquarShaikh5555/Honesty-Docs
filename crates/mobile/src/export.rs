@@ -1,7 +1,5 @@
 //! Saving and sharing: .docx, .odt, .rtf, .html, .md, .txt, PDF and the app's own JSON.
 
-use wordcraft_doc::Block;
-use wordcraft_doc::Document;
 use wordcraft_doc::props::{Border, BorderStyle, Borders, Rgb};
 use wordcraft_doc::{Path, StoryRef};
 
@@ -163,15 +161,4 @@ pub fn set_paragraph_shading(model: &mut Model, paths: &[String], color: Option<
         p.touch();
     }
     true
-}
-
-/// The blocks that a Markdown/plain-text paste should become, keeping the body's page.
-pub fn from_text(text: &str) -> Document {
-    Document::from_text(text)
-}
-
-/// A table's path helper kept for the app's cell lookups.
-pub fn table_of(doc: &Document, path: &str) -> Option<Path> {
-    let p = crate::model::parse_path(path)?;
-    matches!(doc.block(StoryRef::Body, &p), Some(Block::Table(_))).then_some(p)
 }

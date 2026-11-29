@@ -88,7 +88,7 @@ pub fn field<'a>(v: &'a Json, name: &str) -> Option<&'a Json> {
 }
 
 /// A string field of an object, by name.
-pub fn str_of(v: &Json, name: &str) -> Option<&str> {
+pub fn str_of<'a>(v: &'a Json, name: &str) -> Option<&'a str> {
     field(v, name)?.as_str()
 }
 
@@ -113,6 +113,11 @@ pub fn int_of(v: &Json, name: &str) -> Option<i64> {
 pub fn char_of(v: &Json, name: &str) -> Option<char> {
     let code = int_of(v, name)?;
     u32::try_from(code).ok().and_then(char::from_u32)
+}
+
+/// A whole-number field clamped to a list level (0..=8).
+pub fn level_of(v: &Json, name: &str) -> u8 {
+    int_of(v, name).unwrap_or(0).clamp(0, 8) as u8
 }
 
 /// An array of strings as `String`s.

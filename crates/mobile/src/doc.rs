@@ -5,12 +5,12 @@
 use serde_json::json;
 use wordcraft_doc::Block;
 use wordcraft_doc::para::Paragraph;
-use wordcraft_doc::props::CharProps;
 use wordcraft_doc::table::{Cell, Row, Table};
 use wordcraft_doc::{Path, StoryRef, para_block};
+use wordcraft_doc::props::CharProps;
 
 use crate::model::{Model, heading_level, heading_style, list_kind_from, para_with};
-use crate::value::{Json, field, int_of, level_of, num_of, s, str_of, truth};
+use crate::value::{Json, int_of, s, str_of};
 
 /// The document's page setup as the wire format states it.
 pub fn set_page(model: &mut Model, page: &Json) -> Json {
@@ -398,11 +398,4 @@ pub fn cell_shading(model: &Model, path: &str, row: usize, col: usize) -> Option
     let Some(Block::Table(t)) = model.doc.block(StoryRef::Body, &p) else { return None };
     let c = t.rows.get(row)?.cells.get(col)?;
     Some(c.props.shading.map(|c| format!("#{}", c.hex())).unwrap_or_default())
-}
-
-/// `field`, `num_of`, `int_of`, `truth`, `level_of` and `s` are used above; keep the imports
-/// honest for the smaller helpers the sibling modules borrow from here.
-#[allow(dead_code)]
-fn _helpers(v: &Json) {
-    let _ = (field(v, "x"), num_of(v, "x"), int_of(v, "x"), truth(None), level_of(v, "level"), s(""));
 }

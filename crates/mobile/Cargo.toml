@@ -5,8 +5,19 @@ edition.workspace = true
 license.workspace = true
 description = "Honesty Docs document core: the flat JSON/JS bridge between the Android (Kotlin) editor and WordCraft's document model, file formats and PDF export"
 
-[lints]
-workspace = true
+# The workspace forbids `unsafe`; this crate's FFI surface (`sys`, `jni`) needs it, and only
+# those modules opt out with a module-level `allow` and a `// SAFETY:` comment per function.
+[lints.rust]
+unsafe_code = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
+
+[lints.clippy]
+cognitive_complexity = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "deny"
+type_complexity = "allow"
 
 [dependencies]
 wordcraft-doc = { workspace = true }

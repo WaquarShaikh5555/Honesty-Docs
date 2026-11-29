@@ -11,12 +11,13 @@ use std::sync::Arc;
 use serde_json::json;
 use wordcraft_doc::{Block, Blocks};
 use wordcraft_doc::Document;
-use wordcraft_doc::numbering::{Counters, ListKind, NumFormat, Numbering};
+use wordcraft_doc::numbering::{Counters, ListKind, Numbering};
+use wordcraft_doc::section::NumFormat;
 use wordcraft_doc::para::{Paragraph, Run};
 use wordcraft_doc::props::{Align, CharProps, LineSpacing, ParaProps, Rgb, TextColor, Underline, VertAlign};
 use wordcraft_doc::{Path, SectionProps, StoryRef};
 
-use crate::value::{Json, field, int_of, n, num_of, s, str_of, truth};
+use crate::value::{Json, field, n, num_of, s, str_of, truth};
 
 /// A new one-paragraph document's page, named as the setup panel names it.
 pub const PAGE_SIZES: &[(&str, f32, f32)] = &[("letter", 612.0, 792.0), ("a4", 595.0, 842.0), ("legal", 612.0, 1008.0), ("a5", 420.0, 595.0)];
@@ -757,10 +758,6 @@ pub fn points(v: &Json, name: &str) -> Option<f32> {
     num_of(v, name)
 }
 
-/// A whole-number field of an object, clamped to a list level (0..=8).
-pub fn level_of(v: &Json, name: &str) -> u8 {
-    int_of(v, name).unwrap_or(0).clamp(0, 8) as u8
-}
 
 /// The state the toolbar shows for a paragraph: resolved style, size, font, colour and the
 /// paragraph's alignment, indents and list.

@@ -7,6 +7,10 @@
 //! The only `unsafe` in this crate lives here, in four small functions with a `// SAFETY:`
 //! comment each.
 
+// FFI: this module is the crate's only `unsafe` surface (the workspace forbids it
+// everywhere else), so it opts out of the lint locally.
+#![allow(unsafe_code)]
+
 use std::ffi::{CStr, CString, c_char};
 
 use crate::Shell;

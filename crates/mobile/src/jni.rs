@@ -8,6 +8,10 @@
 //! This module is the crate's second (and last) `unsafe` surface; every function follows the
 //! same shape: validate the pointer, read the arguments, call the safe [`Shell`] API, release.
 
+// FFI: this module is the crate's only `unsafe` surface (the workspace forbids it
+// everywhere else), so it opts out of the lint locally.
+#![allow(unsafe_code)]
+
 use jni::JNIEnv;
 use jni::objects::{JByteArray, JClass, JString};
 use jni::sys::{jlong, jstring};
