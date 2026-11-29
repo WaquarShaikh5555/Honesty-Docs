@@ -24,7 +24,7 @@ warning: function `text_of` is never used
 
 warning: `wordcraft-mobile` (test "it") generated 1 warning
 warning: `wordcraft-mobile` (lib test) generated 26 warnings (26 duplicates)
-    Finished `test` profile [optimized + debuginfo] target(s) in 1m 17s
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 18s
   Executable unittests src/lib.rs (target/debug/build/wordcraft-mobile/f8b872d8e1029834/out/wordcraft_mobile-f8b872d8e1029834)
   Executable tests/it/main.rs (target/debug/build/wordcraft-mobile/0d5644d98fdeb9ed/out/it-0d5644d98fdeb9ed)
 ```
