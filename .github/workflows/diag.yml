@@ -26,17 +26,24 @@ for line in open('/tmp/out.json',errors='ignore'):
     if v.get('reason')!='compiler-message': continue
     m=v.get('message') or {}
     if m.get('level')!='error': continue
-    r=(m.get('rendered') or '').replace('\n',' | ')
-    out.append(r[:900])
-open('/tmp/ann.txt','w').write('\n'.join(out))
+    r=(m.get('rendered') or '')
+    out.append(r.replace('\r',''))
+open('/tmp/diag.txt','w').write('\n'.join(out))
 print('errors:',len(out))
 "
+          # Group annotations so the whole multi-line rustc report rides in one message.
           i=1
+          python3 - <<'PY' > /tmp/anns.txt
+          import re
+          text = open('/tmp/diag.txt').read()
+          parts = re.split(r'\n(?=error)', text)
+          for p in parts[:20]:
+              flat = ' ~ '.join(line for line in p.strip().splitlines() if line.strip())
+              print(flat[:3800])
+          PY
           while IFS= read -r line; do
             [ -z "$line" ] && continue
-            echo "::error file=crates/mobile/src/lib.rs,line=$i,title=rustc::error $i - $line"
+            echo "::error title=rustc $i::${line}"
             i=$((i+1))
-            [ $i -gt 20 ] && break
-          done < /tmp/ann.txt
-          echo "::error::status=$status"
-          tail -15 /tmp/err.log | while IFS= read -r l; do echo "::error::stderr: ${l//$'\n'/ }"; done
+          done < /tmp/anns.txt
+          echo "::error::cargo status=$status"
