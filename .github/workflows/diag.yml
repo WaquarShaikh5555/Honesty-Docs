@@ -1,0 +1,15 @@
+name: diag
+on: [push, workflow_dispatch]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo test
+        run: |
+          set +e
+          cargo test -p wordcraft-mobile --no-run > /tmp/test.log 2>&1
+          echo "status=$?"
+          grep -E "^(error|warning)" -A8 /tmp/test.log | head -300
