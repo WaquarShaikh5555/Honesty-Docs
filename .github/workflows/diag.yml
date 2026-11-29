@@ -10,22 +10,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: compile and report
+        with:
+          key: host-tests
+      - name: test and report
         run: |
           set +e
-          cargo test -p wordcraft-mobile --no-run > /tmp/test.log 2>&1
+          cargo test -p wordcraft-mobile > /tmp/test.log 2>&1
           status=$?
           set -e
-          sed -e 's/\x1b\[[0-9;]*m//g' /tmp/test.log > /tmp/plain.log
-          awk '/^error(\[|:)/{p=1} /^warning:/{p=0} p' /tmp/plain.log > /tmp/diag.txt
+          sed -e 's/\x1b\[[0-9;]*m//g' /tmp/test.log > /tmp/t.txt
           {
             echo "status=$status"
-            echo '```'
-            head -300 /tmp/diag.txt
-            echo ''
-            echo '--- tail ---'
-            tail -25 /tmp/plain.log | grep -vE "^ *Compiling|^ *Downloaded"
-            echo '```'
+            echo
+            echo '## failures'
+            grep -E "^(test .*FAILED|failures:|error)" -A12 /tmp/t.txt | head -160
+            echo
+            echo '## panics'
+            grep -E "panicked at|left:|right:|assertion" -B2 -A4 /tmp/t.txt | head -160
+            echo
+            echo '## summary'
+            tail -30 /tmp/t.txt
           } > ci-log.md
           git config user.name "honesty-ci"
           git config user.email "ci@honesty.docs"
